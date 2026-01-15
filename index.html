@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ultrasound Physics Quiz</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Cairo:wght@400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* إخفاء شريط التمرير (Scrollbar) تماماً */
+        * { -ms-overflow-style: none; scrollbar-width: none; }
+        *::-webkit-scrollbar { display: none; }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            touch-action: manipulation;
+        }
+
+        .quiz-container {
+            background-color: #1e1e1e;
+            border: 1px solid #333;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #333;
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+
+        .q-count { color: #888; font-size: 0.9rem; font-weight: 500; }
+
+        .timer-box {
+            background-color: #2c2c2c;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            border: 1px solid #444;
+            min-width: 80px;
+            text-align: center;
+        }
+        
+        .timer-box.warning {
+            background-color: #4a1818;
+            color: #ff6b6b;
+            border-color: #ff6b6b;
+        }
+
+        /* Question Area */
+        .question-area {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-bottom: 20px;
+        }
+
+        .question-text {
+            font-family: 'Roboto', sans-serif;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 25px;
+            color: #ffffff;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .option {
+            background-color: #2c2c2c;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            font-family: 'Roboto', sans-serif;
+            font-size: 1rem;
+            text-align: left;
+            transition: background 0.2s;
+            color: #ddd;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .option:active { background-color: #444; }
+
+        .opt-letter {
+            font-weight: bold;
+            color: #2979ff;
+            min-width: 25px;
+            display: inline-block;
+        }
+
+        .opt-text {
+            flex: 1;
+            word-wrap: break-word;
+            line-height: 1.4;
+        }
+
+        /* Feedback Colors */
+        .option.correct {
+            background-color: #1b5e20 !important;
+            border-color: #00e676 !important;
+            color: #fff;
+        }
+        .option.correct .opt-letter { color: #fff; }
+
+        .option.wrong {
+            background-color: #b71c1c !important;
+            border-color: #ff1744 !important;
+            color: #fff;
+        }
+        .option.wrong .opt-letter { color: #fff; }
+
+        .disabled { pointer-events: none; }
+
+        /* Navigation */
+        .navigation {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            padding-top: 15px;
+            border-top: 1px solid #333;
+            flex-shrink: 0;
+        }
+
+        button {
+            background: #2979ff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 6px;
+            font-family: 'Roboto', sans-serif;
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        button:disabled {
+            background-color: #444;
+            color: #888;
+            box-shadow: none;
+        }
+
+        /* Result Screen */
+        .result-screen {
+            display: none;
+            text-align: center;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        .score-box {
+            background: #2c2c2c;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #444;
+        }
+
+        .big-score { font-size: 3rem; font-weight: bold; color: #2979ff; display: block; }
+
+        .review-section { text-align: left; margin-top: 10px; }
+        
+        .review-item {
+            background: #1e1e1e;
+            border-bottom: 1px solid #333;
+            padding: 15px 5px;
+        }
+
+        .review-q-text {
+            font-family: 'Roboto', sans-serif;
+            color: #fff;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="quiz-screen" style="display:flex; flex-direction:column; height:100%;">
+        <div class="header">
+            <span class="q-count" id="q-progress"></span>
+            <div class="timer-box" id="timer-box">
+                <span id="timer">60</span>s
+            </div>
+        </div>
+        
+        <div class="question-area">
+            <div class="question-text" id="question-text"></div>
+            <ul class="options-list" id="options-list"></ul>
+        </div>
+        
+        <div class="navigation">
+            <button id="prev-btn" onclick="prevQuestion()" disabled>Prev</button>
+            <button id="next-btn" onclick="nextQuestion()">Next</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="result-screen">
+        <h2 style="color: #fff; margin-top:0;">Quiz Results</h2>
+        <div class="score-box">
+            <span class="big-score" id="score-text">0%</span>
+            <p id="score-detail" style="color:#aaa; margin:5px 0 0;">0 / 0 Correct</p>
+        </div>
+        <div class="review-section" id="review-list"></div>
+        <div style="padding: 20px 0;">
+            <button onclick="restartQuiz()" style="width:100%; background:#00c853;">Restart</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            question: "What advantage do higher ultrasound frequencies (shorter wavelengths) offer?",
+            options: ["Increased divergence", "Decreased blur", "Poor image quality", "Less detail"],
+            answer: 1 // B
+        },
+        {
+            question: "Which mode displays the depth and reflected energy from each scatter in ultrasound imaging?",
+            options: ["A-mode", "B-mode", "M-mode", "T-M Mode"],
+            answer: 0 // A
+        },
+        {
+            question: "What is the ratio of the amplitude of the reflected pulse to the incident pulse called?",
+            options: ["Reflection coefficient", "Transmission coefficient", "Acoustic impedance", "Doppler shift"],
+            answer: 0 // A
+        },
+        {
+            question: "In which boundary zones does total reflection occur due to differences in acoustic impedance?",
+            options: ["Soft tissue and muscle", "Soft tissue and air", "Bone and muscle", "Bone and air"],
+            answer: 1 // B
+        },
+        {
+            question: "What does attenuation refer to in the context of ultrasound waves?",
+            options: ["Increase in energy", "Increase in frequency", "Increase in wavelength", "Decrease in intensity"],
+            answer: 3 // D
+        },
+        {
+            question: "Attenuation of ultrasound waves is the result of:",
+            options: ["Reflection only", "Absorption only", "Conversion to heat, reflection, refraction, and scattering", "Refraction only"],
+            answer: 2 // C
+        },
+        {
+            question: "Scattering involves the interaction between sound waves and particles that are:",
+            options: ["Larger than the sound's wavelength", "Equal to the sound's wavelength", "Smaller than the sound's wavelength", "Unrelated to the sound's wavelength"],
+            answer: 2 // C
+        },
+        {
+            question: "The use of acoustic lenses in ultrasound can:",
+            options: ["Decrease resolution", "Increase resolution", "Decrease refraction", "Increase refraction"],
+            answer: 1 // B
+        },
+        {
+            question: "Attenuation increases with:",
+            options: ["Decreased frequency", "Increased frequency", "Decreased distance from the transducer", "More homogenous medium"],
+            answer: 1 // B
+        },
+        {
+            question: "In a B-mode plot, how is the energy or signal amplitude represented?",
+            options: ["As brightness", "As darkness", "As horizontal lines", "As motion curves"],
+            answer: 0 // A
+        },
+        {
+            question: "Scattering or reflections of acoustic waves arise from inhomogeneities in the medium's:",
+            options: ["Temperature", "Density and/or compressibility", "Color", "Transparency"],
+            answer: 1 // B
+        },
+        {
+            question: "Scattering is dependent on four different factors, which of the following is NOT one of them?",
+            options: ["Dimension of the scatterer", "Number of scatterers present", "Speed of sound", "Ultrasound frequency"],
+            answer: 2 // C
+        },
+        {
+            question: "Reflection involves the interaction with particles or objects that are:",
+            options: ["Smaller than the sound's wavelength", "Equal to the sound's wavelength", "Larger than the sound's wavelength", "Unrelated to the sound's wavelength"],
+            answer: 2 // C
+        },
+        {
+            question: "Attenuation generally increases with:",
+            options: ["Decreased distance from the transducer", "More homogenous medium", "Lower frequency transducers", "Increased acoustic impedance mismatch"],
+            answer: 3 // D
+        },
+        {
+            question: "Which of the following is true regarding ultrasound resolution?",
+            options: ["Resolution is better with longer wavelengths", "Resolution is better with higher frequencies", "Resolution is not affected by wavelength or frequency", "Resolution is better with lower frequencies"],
+            answer: 1 // B
+        },
+        {
+            question: "Why do ultrasound images show a black zone behind bones?",
+            options: ["Bones absorb ultrasound more than soft tissue", "Bones reflect ultrasound waves", "Bones refract ultrasound waves", "Bones scatter ultrasound waves"],
+            answer: 0 // A
+        },
+        {
+            question: "What is the purpose of ultrasound gel in diagnostic ultrasound?",
+            options: ["To cool down the transducer", "To provide lubrication", "To enhance the transmission of sound waves", "To sterilize the skin"],
+            answer: 2 // C
+        },
+        {
+            question: "How is the crystal in an ultrasound transducer cut to ensure most of the energy is emitted at the fundamental frequency?",
+            options: ["Cut into a square shape", "Cut into a circle shape", "Cut into a slice with a thickness equal to half a wavelength of the desired ultrasound frequency", "Cut into a thick disc shape"],
+            answer: 2 // C
+        },
+        {
+            question: "In an ultrasound machine, what does the computer use the echoes received by the transducer for?",
+            options: ["Transmitting sound waves", "Absorbing excess energy", "Creating images", "Focusing sound waves"],
+            answer: 2 // C
+        },
+        {
+            question: "What information does the comparison of the Doppler shift with the emitted frequency provide?",
+            options: ["Depth of the scatterer", "Movement of the reflector", "Intensity of the echo", "Distance between the transducer and the reflector"],
+            answer: 1 // B
+        },
+        {
+            question: "What is the purpose of the damping layer behind the PZT crystal?",
+            options: ["Increase sensitivity", "Reduce unwanted ringing", "Improve image resolution", "Enhance transmission"],
+            answer: 1 // B
+        },
+        {
+            question: "What is the main function of a pulser in an ultrasound device?",
+            options: ["Generating pulsed echo in brief bursts", "Converting electrical energy to acoustic pulses", "Detecting, compressing, and amplifying signals", "Storing still and video images"],
+            answer: 0 // A
+        },
+        {
+            question: "What is the role of the receiver in an ultrasound device?",
+            options: ["Generating ultrasound pulses", "Converting electrical energy to acoustic pulses", "Detecting, compressing, and amplifying signals", "Storing still and video images"],
+            answer: 2 // C
+        },
+        {
+            question: "Which element in an ultrasound device converts electrical energy into mechanical ultrasound waves?",
+            options: ["Receiver", "Display", "Transducer", "Memory"],
+            answer: 2 // C
+        },
+        {
+            question: "What is the main function of a display in an ultrasound device?",
+            options: ["Generating ultrasound pulses", "Converting electrical energy to acoustic pulses", "Detecting, compressing, and amplifying signals", "Displaying the signal in brightness mode"],
+            answer: 3 // D
+        },
+        {
+            question: "Which zone of an unfocused sound beam is adjacent to the transducer face?",
+            options: ["Fresnel zone", "Fraunhofer zone", "Center zone", "Front zone"],
+            answer: 0 // A
+        },
+        {
+            question: "How do ultrasound transducers generate mechanical pressure waves?",
+            options: ["By detecting, compressing, and amplifying signals", "By converting weak pressure changes into Electromagnetic signals", "By changing the polarity of a voltage", "By expanding and contracting as the polarity changes"],
+            answer: 3 // D
+        },
+        {
+            question: "What is the purpose of changing the polarity of a voltage applied to the transducer?",
+            options: ["To generate ultrasound pulses", "To convert electrical energy to acoustic pulses", "To change the thickness of the shape of crystals", "To compress and amplify signals"],
+            answer: 2 // C
+        },
+        {
+            question: "What is the thickness of the matching layer in an ultrasound transducer?",
+            options: ["Half a wavelength", "A quarter of a wavelength", "One wavelength", "Two wavelengths"],
+            answer: 1 // B
+        },
+        {
+            question: "The length of the near field in an ultrasound beam is related to the diameter of the transducer and the wavelength by:",
+            options: ["D2 / 4λ", "D / 2λ", "D / λ", "D2 / λ"],
+            answer: 0 // A
+        },
+        {
+            question: "What is the basic component element in an imaging ultrasound transducer?",
+            options: ["Crystal", "Damping layer", "Impedance Matching Layer", "Ultrasound Beams"],
+            answer: 0 // A
+        },
+        {
+            question: "The shape of the crystal in an ultrasound transducer may be:",
+            options: ["Circular", "Triangular", "Rectangular", "Hexagonal"],
+            answer: 2 // C
+        },
+        {
+            question: "The frequency at which the PZT slab vibrates most strongly is called:",
+            options: ["Resonance frequency", "Transmission frequency", "Absorption frequency", "Divergence frequency"],
+            answer: 0 // A
+        },
+        {
+            question: "What is the disadvantage of PZT in ultrasound transducers?",
+            options: ["Low sensitivity", "High acoustic impedance", "Low resonance frequency", "Poor image quality"],
+            answer: 1 // B
+        },
+        {
+            question: "What is the thickness of the crystal in an ultrasound transducer typically equal to?",
+            options: ["A quarter wavelength", "A full wavelength", "Two wavelengths", "Half a wavelength"],
+            answer: 3 // D
+        },
+        {
+            question: "Which type of crystals were the first to possess piezoelectricity?",
+            options: ["Synthetic crystals", "Ceramic crystals", "Natural crystals", "Polymers"],
+            answer: 2 // C
+        },
+        {
+            question: "What is the function of a memory in an ultrasound device?",
+            options: ["Generating ultrasound pulses", "Converting electrical energy to acoustic pulses", "Storing still and video images", "Displaying the signal in brightness mode"],
+            answer: 2 // C
+        },
+        {
+            question: "What is the purpose of the pulse-echo method in ultrasound imaging?",
+            options: ["Generating ultrasound waves", "Interacting with various tissues", "Processing reflected waves", "Forming an image on the monitor"],
+            answer: 3 // D
+        },
+        {
+            question: "Can a piezoelectric crystal in an ultrasound transducer act as both a transmitter and a receiver?",
+            options: ["Yes", "No"],
+            answer: 0 // A
+        },
+        {
+            question: "What is the relationship between wavelength and frequency in ultrasound beams?",
+            options: ["Direct", "Inverse", "No relationship", "Exponential"],
+            answer: 1 // B
+        },
+        {
+            question: "A 2.5 MHz, 13 mm diameter unfocused transducer is selected for scanning an obese patient. What is the average velocity of sound in soft tissue?",
+            options: ["1540 m/s", "2000 m/s", "3000 m/s", "4000 m/s"],
+            answer: 0 // A
+        },
+        {
+            question: "Sound waves are produced as a result of:",
+            options: ["Vibrations", "Light waves", "Heat waves", "Magnetic waves"],
+            answer: 0 // A
+        },
+        {
+            question: "What is the frequency range of audible sound?",
+            options: ["10 to 50 Hz", "20 to 20,000 Hz", "30 to 100 Hz", "40 to 10,000 Hz"],
+            answer: 1 // B
+        },
+        {
+            question: "Why do we use ultrasound in medicine?",
+            options: ["High cost", "Non-portable", "Ionizing nature", "Real-time imaging capabilities"],
+            answer: 3 // D
+        },
+        {
+            question: "How is ultrasound produced?",
+            options: ["Passing an electrical current through a piezoelectrical crystal", "Using light waves", "Using heat waves", "Using magnetic waves"],
+            answer: 0 // A
+        },
+        {
+            question: "What is another name for an ultrasound transducer?",
+            options: ["Probe", "Sensor", "Detector", "Emitter"],
+            answer: 0 // A
+        },
+        {
+            question: "What is the function of an ultrasound transducer in an ultrasound machine?",
+            options: ["Transmit sound waves", "Receive echoes", "Create images", "All of the above"],
+            answer: 3 // D
+        },
+        {
+            question: "What is the purpose of the backing material in an ultrasound transducer?",
+            options: ["Transmit sound waves", "Receive echoes", "Absorb excess energy", "Focus sound waves"],
+            answer: 2 // C
+        },
+        {
+            question: "Which component of the ultrasound transducer helps to focus sound waves?",
+            options: ["Piezoelectric element", "Backing material", "Acoustic lens", "Acoustic matching layer"],
+            answer: 2 // C
+        },
+        {
+            question: "Which component of the ultrasound transducer helps to reduce the loss of energy during transmission?",
+            options: ["Piezoelectric element", "Backing material", "Acoustic lens", "Acoustic matching layer"],
+            answer: 3 // D
+        },
+        {
+            question: "What forms the basis of all common ultrasound techniques?",
+            options: ["The intensity of the echo", "The distance between the transducer and the reflector", "The time between emission of a pulse and reception of its echo", "The comparison of the Doppler shift with the emitted frequency"],
+            answer: 2 // C
+        },
+        {
+            question: "What is ultrasound imaging?",
+            options: ["A technique of generating images using highfrequency light", "A technique of generating images using highfrequency sound", "A technique of generating images using highfrequency radio waves", "A technique of generating images using highfrequency magnetic waves"],
+            answer: 1 // B
+        },
+        {
+            question: "What is the function of a transducer in ultrasound imaging?",
+            options: ["Generates pulsed echo in brief bursts", "Converts electrical energy to acoustic pulses", "Detects, compresses, and amplifies signals", "Stores still and video images"],
+            answer: 1 // A (Mapped per your key 53_A)
+        },
+        {
+            question: "What is the primary purpose of using ultrasound waves in medicine?",
+            options: ["Treatment", "Communication", "Entertainment", "Navigation"],
+            answer: 0 // A
+        },
+        {
+            question: "Which type of wave cannot travel through vacuum?",
+            options: ["Infrasound waves", "Ultrasound waves", "Longitudinal waves", "Mechanical waves"],
+            answer: 3 // D
+        },
+        {
+            question: "What is the role of a piezoelectric crystal in producing ultrasound waves?",
+            options: ["Absorbs sound waves", "Converts electrical energy into mechanical vibrations", "Enhances sound quality", "Filters out low frequencies"],
+            answer: 1 // C (Mapped per your key 56_C)
+        },
+        {
+            question: "What is the primary reason for using ultrasound in medical imaging?",
+            options: ["To create detailed 3D images", "To avoid exposure to radiation", "To analyze brain activity", "To monitor heart rate"],
+            answer: 1 // D (Mapped per your key 57_D)
+        },
+        {
+            question: "What makes ultrasound waves suitable for imaging soft tissues without contrast agents?",
+            options: ["Their ability to interact with bone structures", "Their high frequency range", "Their intrinsic contrast behavior", "Their amplification capabilities"],
+            answer: 2 // C
+        },
+        {
+            question: "Which type of waves are classified as non-audible?",
+            options: ["Infrasound waves", "Audible sound waves", "Electromagnetic waves", "Radio waves"],
+            answer: 0 // A
+        },
+        {
+            question: "Why are ultrasound waves considered non-ionizing?",
+            options: ["Due to their high frequency", "Due to their low energy", "Due to their ability to penetrate thick tissues", "Due to their amplification capabilities"],
+            answer: 1 // A (Mapped per your key 60_A)
+        }
+    ];
+
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F']; 
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let userAnswers = new Array(questions.length).fill(null);
+    let timeLeft = 60;
+    let timerInterval;
+
+    const questionText = document.getElementById('question-text');
+    const optionsList = document.getElementById('options-list');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const qProgress = document.getElementById('q-progress');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const timerDisplay = document.getElementById('timer');
+    const timerBox = document.getElementById('timer-box');
+
+    function startTimer() {
+        timeLeft = 60;
+        timerDisplay.innerText = timeLeft;
+        timerBox.classList.remove('warning');
+        clearInterval(timerInterval);
+        
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timerDisplay.innerText = timeLeft;
+            if (timeLeft <= 10) timerBox.classList.add('warning');
+            if (timeLeft === 0) {
+                clearInterval(timerInterval);
+                handleTimeUp();
+            }
+        }, 1000);
+    }
+
+    function handleTimeUp() {
+        const options = optionsList.children;
+        for (let i = 0; i < options.length; i++) {
+            options[i].classList.add('disabled');
+            options[i].style.opacity = "0.5";
+        }
+        nextQuestion();
+    }
+
+    function loadQuestion() {
+        const currentQuestion = questions[currentQuestionIndex];
+        // Removing the number from the string for cleaner look
+        const qText = currentQuestion.question.replace(/^\d+[\.\-]\s*/, '');
+        questionText.innerText = (currentQuestionIndex + 1) + ". " + qText;
+        
+        qProgress.innerText = `${currentQuestionIndex + 1} / ${questions.length}`;
+        optionsList.innerHTML = '';
+
+        const isAnswered = userAnswers[currentQuestionIndex] !== null;
+
+        currentQuestion.options.forEach((option, index) => {
+            const li = document.createElement('li');
+            li.classList.add('option');
+            
+            const letter = letters[index] || '';
+            li.innerHTML = `<span class="opt-letter">${letter}</span> <span class="opt-text">${option}</span>`;
+            
+            if (isAnswered) {
+                li.classList.add('disabled');
+                if (index === currentQuestion.answer) li.classList.add('correct');
+                if (index === userAnswers[currentQuestionIndex] && index !== currentQuestion.answer) li.classList.add('wrong');
+            } else {
+                li.onclick = () => selectOption(index, li);
+            }
+            optionsList.appendChild(li);
+        });
+
+        prevBtn.disabled = currentQuestionIndex === 0;
+        nextBtn.innerText = currentQuestionIndex === questions.length - 1 ? "Finish" : "Next";
+
+        if (!isAnswered) startTimer();
+        else {
+            clearInterval(timerInterval);
+            timerDisplay.innerText = "-";
+        }
+    }
+
+    function selectOption(selectedIndex, element) {
+        clearInterval(timerInterval);
+        userAnswers[currentQuestionIndex] = selectedIndex;
+        
+        const currentQuestion = questions[currentQuestionIndex];
+        const options = optionsList.children;
+
+        for (let i = 0; i < options.length; i++) options[i].classList.add('disabled');
+
+        if (selectedIndex === currentQuestion.answer) {
+            element.classList.add('correct');
+        } else {
+            element.classList.add('wrong');
+            setTimeout(() => {
+                options[currentQuestion.answer].classList.add('correct');
+            }, 1000); // Faster transition (1s)
+        }
+    }
+
+    function nextQuestion() {
+        if (currentQuestionIndex < questions.length - 1) {
+            currentQuestionIndex++;
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function prevQuestion() {
+        if (currentQuestionIndex > 0) {
+            currentQuestionIndex--;
+            loadQuestion();
+        }
+    }
+
+    function showResults() {
+        clearInterval(timerInterval);
+        quizScreen.style.display = 'none';
+        resultScreen.style.display = 'block';
+        score = 0;
+        const reviewList = document.getElementById('review-list');
+        reviewList.innerHTML = '';
+
+        questions.forEach((q, index) => {
+            const userAnswer = userAnswers[index];
+            if (userAnswer === q.answer) score++;
+
+            const reviewItem = document.createElement('div');
+            reviewItem.classList.add('review-item');
+            
+            const qText = q.question.replace(/^\d+[\.\-]\s*/, '');
+
+            let optionsHtml = '';
+            q.options.forEach((opt, optIndex) => {
+                let style = 'padding:10px; margin-bottom:5px; border-radius:4px; font-family:Roboto; display:flex; gap:10px; text-align:left;';
+                let letterStyle = 'font-weight:bold; min-width:20px;';
+                
+                if (optIndex === q.answer) {
+                    style += 'background: #1b5e20; border: 1px solid #00e676; color:white;';
+                } else if (optIndex === userAnswer && userAnswer !== q.answer) {
+                    style += 'background: #b71c1c; border: 1px solid #ff1744; color:white;';
+                } else {
+                    style += 'background: #2c2c2c; color:#888; border: 1px solid #444;';
+                }
+                
+                optionsHtml += `
+                    <div style="${style}">
+                        <span style="${letterStyle}">${letters[optIndex]}</span>
+                        <span>${opt}</span>
+                    </div>`;
+            });
+
+            reviewItem.innerHTML = `
+                <div class="review-q-text">${index + 1}. ${qText}</div>
+                <div style="direction: ltr;">${optionsHtml}</div>
+            `;
+            reviewList.appendChild(reviewItem);
+        });
+
+        const percentage = Math.round((score / questions.length) * 100);
+        document.getElementById('score-text').innerText = percentage + "%";
+        document.getElementById('score-detail').innerText = `${score} / ${questions.length} Correct`;
+    }
+
+    function restartQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        userAnswers = new Array(questions.length).fill(null);
+        quizScreen.style.display = 'flex';
+        resultScreen.style.display = 'none';
+        loadQuestion();
+    }
+
+    loadQuestion();
+</script>
+</body>
+</html>
